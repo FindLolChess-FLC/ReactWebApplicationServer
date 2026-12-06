@@ -2,15 +2,15 @@ import styled, { keyframes, css } from "styled-components";
 import { useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import Skeleton from "react-loading-skeleton";
-import bgImage1 from "../assets/img/carousel/carousel-season18-1.png";
+import bgImage1 from "../assets/img/carousel/carousel-season19-1.png";
 import bgImage2 from "../assets/img/carousel/carousel-season18-2.png";
 import bgImage3 from "../assets/img/carousel/carousel-season18-3.png";
 import arrowRightImg from "../assets/icon/arrow_button_right.svg";
 import arrowLeftImg from "../assets/icon/arrow_button_left.svg";
 import { Api } from "../utils/apis/Api";
 import { ChampionsForm, ListForm, SynergysListForm } from "../types/List";
-import ChampionColor from "../utils/meta/ChampionColor";
-import isBoardOnlyUnit from "../utils/meta/IsBoardOnlyUnit";
+import ChampionColor, { isGradientColor } from "../utils/meta/ChampionColor";
+import { getPreviewChampions } from "../utils/meta/QuickChampions";
 import SynergyColor from "../utils/meta/SynergyColor";
 
 const CAROUSEL_WIDTH = 1004;
@@ -116,7 +116,15 @@ const ChampionColors = styled.img<{ color: string }>`
   position: relative;
   border-radius: 0.25rem; // 4px
   width: 2.625rem; // 42px
-  border: 2.5px solid ${props => props.color};
+  ${props =>
+    isGradientColor(props.color)
+      ? css`
+          border: 2.5px solid transparent;
+          background: ${props.color} border-box;
+        `
+      : css`
+          border: 2.5px solid ${props.color};
+        `}
 `;
 
 const ViewBox = styled.div`
@@ -286,11 +294,8 @@ export default function Carousel() {
           </SynergyBox>
           <ChampionBox>
             {metaData[2]?.meta?.champions &&
-              metaData[2]?.meta?.champions
-                .filter(
-                  (data: ChampionsForm) => !isBoardOnlyUnit(data.champion.name),
-                )
-                .map((data: ChampionsForm) => (
+              getPreviewChampions(metaData[2]?.meta?.champions).map(
+                (data: ChampionsForm) => (
                   <div key={data.location}>
                     <ChampionColors
                       src={`${data.champion.img.img_src}?${cache}`}
@@ -301,7 +306,8 @@ export default function Carousel() {
                       )}
                     />
                   </div>
-                ))}
+                ),
+              )}
           </ChampionBox>
         </MetaBox>
       </CarouselBox>
@@ -342,11 +348,8 @@ export default function Carousel() {
           </SynergyBox>
           <ChampionBox>
             {metaData[0]?.meta?.champions &&
-              metaData[0]?.meta?.champions
-                .filter(
-                  (data: ChampionsForm) => !isBoardOnlyUnit(data.champion.name),
-                )
-                .map((data: ChampionsForm) => (
+              getPreviewChampions(metaData[0]?.meta?.champions).map(
+                (data: ChampionsForm) => (
                   <div key={data.location}>
                     <ChampionColors
                       src={`${data.champion.img.img_src}?${cache}`}
@@ -357,7 +360,8 @@ export default function Carousel() {
                       )}
                     />
                   </div>
-                ))}
+                ),
+              )}
           </ChampionBox>
         </MetaBox>
       </CarouselBox>
@@ -398,11 +402,8 @@ export default function Carousel() {
           </SynergyBox>
           <ChampionBox>
             {metaData[1]?.meta?.champions &&
-              metaData[1]?.meta?.champions
-                .filter(
-                  (data: ChampionsForm) => !isBoardOnlyUnit(data.champion.name),
-                )
-                .map((data: ChampionsForm) => (
+              getPreviewChampions(metaData[1]?.meta?.champions).map(
+                (data: ChampionsForm) => (
                   <div key={data.location}>
                     <ChampionColors
                       src={`${data.champion.img.img_src}?${cache}`}
@@ -413,14 +414,15 @@ export default function Carousel() {
                       )}
                     />
                   </div>
-                ))}
+                ),
+              )}
           </ChampionBox>
         </MetaBox>
       </CarouselBox>
 
       <ViewBox>
         <Text>
-          <PTitle>&lt;TFT 시즌 18: 신비의 숲&gt;</PTitle>
+          <PTitle>&lt;TFT 시즌 19: 프리즘 투어&gt;</PTitle>
           <h2>FIND LOL CHESS</h2>
           <h2>추천 메타 TOP3</h2>
           <p>자세히 보기&gt;</p>
