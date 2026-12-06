@@ -232,6 +232,15 @@ const BaseImg = styled.img`
   object-fit: cover;
   border-radius: 7px;
 `;
+// 7코인: 밝은 하늘색 바탕 위에 연보라/분홍/연노랑이 은은하게 번지는 타원형 방사 그라데이션
+const SOFT_GLOW_LAYERS = [
+  "radial-gradient(ellipse 75% 60% at 20% 22%, rgba(201, 182, 245, 0.6) 0%, rgba(201, 182, 245, 0) 70%) 0 0 / 100% 100% no-repeat border-box",
+  "radial-gradient(ellipse 65% 70% at 82% 38%, rgba(255, 196, 230, 0.55) 0%, rgba(255, 196, 230, 0) 72%) 0 0 / 100% 100% no-repeat border-box",
+  "radial-gradient(ellipse 80% 55% at 55% 92%, rgba(255, 244, 184, 0.6) 0%, rgba(255, 244, 184, 0) 70%) 0 0 / 100% 100% no-repeat border-box",
+].join(", ");
+const SOFT_BASE_COLOR = "#7fd6fb";
+const SOFT_GLOW = `${SOFT_GLOW_LAYERS}, ${SOFT_BASE_COLOR}`;
+
 const ChampionImg = styled.div<{ $url: string; color: string }>`
   position: relative;
   overflow: hidden;
@@ -242,13 +251,8 @@ const ChampionImg = styled.div<{ $url: string; color: string }>`
     isGradientColor(props.color)
       ? css`
           border: 3px solid transparent;
-          background-image: url(${props.$url}), ${props.color};
-          background-origin: padding-box, border-box;
-          background-clip: padding-box, border-box;
-          background-size:
-            cover,
-            100% 100%;
-          background-repeat: no-repeat;
+          background: url(${props.$url}) 0 0 / cover no-repeat padding-box,
+            ${SOFT_GLOW};
         `
       : css`
           background: url(${props.$url});
@@ -260,7 +264,7 @@ const StarBox = styled.div<{ color: string }>`
   width: 60px;
   height: 35px;
   transform: rotate(-45deg);
-  background: ${props => props.color};
+  background: ${props => (isGradientColor(props.color) ? SOFT_GLOW : props.color)};
   position: absolute;
   top: -10px;
   left: -21px;

@@ -64,7 +64,7 @@ const Text = styled.div`
 
 const FastBox = styled.ul`
   display: flex;
-  flex-direction: column-reverse;
+  flex-direction: column;
   > li {
     height: 90px;
     display: flex;
@@ -76,6 +76,7 @@ const LineColor = styled.div<{ $bgcolor: string }>`
   height: 86px;
   background: ${props => props.$bgcolor};
 `;
+const DISPLAY_PRICE_ORDER = [1, 2, 3, 4, 5, 7]; // 위에서 아래로 표시할 가격 순서
 const ITEM_WIDTH = 65; // 챔피언 카드 가로 크기(px)
 const ChampionListWrapper = styled.div<{ visibleCount: number }>`
   width: ${({ visibleCount }) => visibleCount * ITEM_WIDTH}px;
@@ -232,15 +233,12 @@ export default function Fast({
     [championData],
   );
   // Fast표에서 가격별로 구분해주기 위한 그룹 (남은 챔피언이 있는 가격만)
-  const groupPrice = useMemo(
-    () =>
-      Array.from(
-        new Set(
-          quickChampions.map(item => getEffectivePrice(item.price, item.name)),
-        ),
-      ).sort((a, b) => a - b),
-    [quickChampions],
-  );
+  const groupPrice = useMemo(() => {
+    const existing = new Set(
+      quickChampions.map(item => getEffectivePrice(item.price, item.name)),
+    );
+    return DISPLAY_PRICE_ORDER.filter(price => existing.has(price));
+  }, [quickChampions]);
 
   const { pickData } = useMetaContext(); // PickData를 통해 Meta에 받아온 정보가 저장되어 있음
 
@@ -397,7 +395,9 @@ export default function Fast({
 
             return (
               <li key={price}>
-                <LineColor $bgcolor={ChampionColor(price)} />
+                <LineColor
+                  $bgcolor={price === 7 ? "#4cc3f5" : ChampionColor(price)}
+                />
 
                 <ArrowLeft onClick={() => handleLeftClick(price)}>
                   {(rowOffsets[price] || 0) > 0 ? ( // 왼쪽 화살표: offset > 0 일 때만 보임
