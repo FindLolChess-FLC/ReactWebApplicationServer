@@ -1,6 +1,6 @@
 import React, { useEffect, useState } from "react";
 import styled, { css } from "styled-components";
-import { useLocation, useNavigate } from "react-router-dom";
+import { useLocation } from "react-router-dom";
 import { useMetaContext } from "../../hooks/Context";
 import { ChampionsForm, ListForm, SynergysListForm } from "../../types/List";
 import SynergyColor from "../../utils/meta/SynergyColor";
@@ -163,7 +163,6 @@ const SynergyImg = styled.img`
 
 export default function Meta({ metaData }: any) {
   const location = useLocation();
-  const navigate = useNavigate();
   const border = location.pathname === "/" ? "none" : "20px 20px";
   const bgcolor = location.pathname === "/" ? "#1c1a25" : "#7d92e7";
   const hovercolor = location.pathname === "/" ? "#dedede" : "#e2e2ee";
@@ -224,8 +223,9 @@ export default function Meta({ metaData }: any) {
     searchApi();
   }, [token]);
 
-  const handleClick = (id: number) => {
-    navigate(`/detail/${id}`);
+  const handleClick = (id?: number) => {
+    if (id === undefined || id === null) return;
+    window.open(`/detail/${id}`, "_blank", "noopener,noreferrer");
   };
 
   return (

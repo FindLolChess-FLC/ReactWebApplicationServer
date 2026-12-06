@@ -215,8 +215,9 @@ export default function Carousel() {
     navigate("/recommend-list");
   };
   // 캐러셀 내용 누르면 동작
-  const handleClick = (id: number) => {
-    navigate(`/detail/${id}`);
+  const handleClick = (id?: number) => {
+    if (id == null) return; // 데이터 로딩 전 id가 없는 경우
+    window.open(`/detail/${id}`, "_blank", "noopener,noreferrer");
   };
 
   // 버튼들 : slide 값을 변경하여 슬라이드를 전환

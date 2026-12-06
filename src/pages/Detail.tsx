@@ -1,6 +1,7 @@
 import styled, { css } from "styled-components";
 import { useEffect, useState } from "react";
 import { useParams } from "react-router-dom";
+import Swal from "sweetalert2";
 import { Api } from "../utils/apis/Api";
 import { ChampionsForm, ListForm } from "../types/List";
 import Header from "../components/containers/Header";
@@ -175,6 +176,74 @@ const LevelButton = styled.button`
     color: #a6a8b3;
   }
 `;
+const TeamCodeButton = styled.button`
+  flex-shrink: 0;
+  width: 90px;
+  height: 38px;
+  border-radius: 5px;
+  background: #5b55ff;
+  color: #fff;
+  font-size: 13px;
+  font-weight: 600;
+  white-space: nowrap;
+  cursor: pointer;
+
+  &:hover:not(:disabled) {
+    background: #4a44e6;
+  }
+  &:focus-visible {
+    outline: 2px solid #5b55ff;
+    outline-offset: 2px;
+  }
+  &:disabled {
+    background: #b5b3f5;
+    cursor: not-allowed;
+  }
+`;
+
+// 보드 id/레벨/코드/비활성 여부가 바뀌면 key로 다시 만들어져 이전 요청의 pending 상태가 남지 않습니다.
+function TeamCodeCopy({
+  code,
+  disabled,
+}: {
+  code: string;
+  disabled: boolean;
+}) {
+  const [pending, setPending] = useState(false);
+
+  const handleCopy = async () => {
+    if (disabled || pending) return;
+    setPending(true);
+    let copied = false;
+    try {
+      await navigator.clipboard.writeText(code);
+      copied = true;
+    } catch {
+      copied = false;
+    } finally {
+      setPending(false);
+    }
+    Swal.fire({
+      icon: copied ? "success" : "error",
+      title: copied ? "복사 성공" : "복사 실패",
+      toast: true,
+      timer: 1500,
+      showConfirmButton: false,
+      showCloseButton: false,
+      position: "top",
+    });
+  };
+
+  return (
+    <TeamCodeButton
+      type="button"
+      disabled={disabled || pending}
+      onClick={handleCopy}
+    >
+      팀 코드 복사
+    </TeamCodeButton>
+  );
+}
 const LoadError = styled.div`
   display: flex;
   align-items: center;
@@ -311,9 +380,16 @@ const Comment = styled.div`
   box-shadow: 0px 4px 10px rgba(0, 0, 0, 0.1);
 `;
 const CommentTitle = styled.div`
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
   height: 66px;
   border-bottom: 1px solid #c9c9c9;
   padding: 14px 19px;
+`;
+const CommentHeading = styled.div`
+  min-width: 0;
   > h4 {
     font-size: 13px;
     font-weight: 600;
@@ -471,6 +547,12 @@ export default function Detail() {
       active = false;
     };
   }, [id, like, dislike]);
+
+  // 원본 값을 그대로 복사하고, 비어 있는지 확인할 때만 trim을 사용합니다.
+  const rawTeamCode = data?.meta.team_code;
+  const teamCode =
+    typeof rawTeamCode === "string" && rawTeamCode.trim() ? rawTeamCode : "";
+  const teamCodeDisabled = isLoading || !!error;
 
   const getLevelTitle = (level: number) => {
     if (!availableLevels.includes(level)) return "이 레벨의 배치가 없습니다.";
@@ -769,20 +851,29 @@ export default function Detail() {
           </ChessBox>
           <Comment>
             <CommentTitle>
-              <h4>덱이 마음에 드셨나요?</h4>
-              <LikeButton>
-                <Buttons type="button" onClick={handleLike}>
-                  <img src={like ? likeClickImg : likeImg} alt="좋아요" />
-                </Buttons>
-                <img src={lineImg} alt="실선" />
-                {comparison}%
-                <Buttons type="button" onClick={handleDislike}>
-                  <img
-                    src={dislike ? dislikeClickImg : dislikeImg}
-                    alt="싫어요"
-                  />
-                </Buttons>
-              </LikeButton>
+              <CommentHeading>
+                <h4>덱이 마음에 드셨나요?</h4>
+                <LikeButton>
+                  <Buttons type="button" onClick={handleLike}>
+                    <img src={like ? likeClickImg : likeImg} alt="좋아요" />
+                  </Buttons>
+                  <img src={lineImg} alt="실선" />
+                  {comparison}%
+                  <Buttons type="button" onClick={handleDislike}>
+                    <img
+                      src={dislike ? dislikeClickImg : dislikeImg}
+                      alt="싫어요"
+                    />
+                  </Buttons>
+                </LikeButton>
+              </CommentHeading>
+              {teamCode && (
+                <TeamCodeCopy
+                  key={`${id}:${selectedLevel}:${teamCode}:${teamCodeDisabled}`}
+                  code={teamCode}
+                  disabled={teamCodeDisabled}
+                />
+              )}
             </CommentTitle>
             <Chat metaid={id} />
           </Comment>

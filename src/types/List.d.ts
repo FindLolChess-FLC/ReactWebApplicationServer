@@ -59,6 +59,7 @@ export type MetaForm = {
   dislike_count: number;
   reroll_lv: number;
   default_level?: number;
+  team_code?: string; // 빈 문자열이거나 없을 수 있음 (이전 데이터 또는 팀 코드 사용 불가)
   champions: Array<ChampionsForm>;
 };
 
