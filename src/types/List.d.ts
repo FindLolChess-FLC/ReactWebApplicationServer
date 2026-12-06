@@ -11,6 +11,7 @@ export type ChampionForm = {
   name: string;
   price: number;
   synergy: SynergyForm;
+  unlock?: string;
 };
 
 // 챔피언에 맞는 아이템 (champions안에 있는 item의 타입)

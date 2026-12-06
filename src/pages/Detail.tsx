@@ -362,6 +362,35 @@ const ItemImg = styled.div<{ $url: string }>`
   border-radius: 8px;
   border: 1px solid #f6f6f6;
 `;
+const UnlockBadge = styled.span`
+  position: absolute;
+  bottom: 22px;
+  left: 3px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 16px;
+  height: 16px;
+  border-radius: 50%;
+  background: rgba(0, 0, 0, 0.85);
+  color: #f1ca76;
+  pointer-events: none;
+  z-index: 4;
+  > svg {
+    width: 10px;
+    height: 10px;
+  }
+`;
+const TooltipUnlock = styled.div`
+  padding-top: 4px;
+  > h4 {
+    font-size: 12px;
+    color: #f1ca76;
+  }
+  > p {
+    overflow-wrap: anywhere;
+  }
+`;
 const ChampionName = styled.p`
   text-align: center;
   position: absolute;
@@ -567,6 +596,10 @@ export default function Detail() {
       (champ: ChampionsForm) =>
         champ.location === i && !isHiddenInstrument(champ.champion?.name),
     ) as ChampionsForm | undefined;
+    // 공백뿐인 unlock은 없는 것으로 취급합니다.
+    const unlock = locationChampion?.champion.unlock?.trim()
+      ? locationChampion.champion.unlock
+      : "";
 
     champions.push(
       <ChessChampion key={i}>
@@ -597,6 +630,13 @@ export default function Detail() {
                   locationChampion.champion.name,
                 )}
               </StarBox>
+              {unlock && (
+                <UnlockBadge role="img" aria-label="해금 조건 있음">
+                  <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+                    <path d="M12 1.5a5 5 0 0 0-5 5V10H5.5A1.5 1.5 0 0 0 4 11.5v10A1.5 1.5 0 0 0 5.5 23h13a1.5 1.5 0 0 0 1.5-1.5v-10a1.5 1.5 0 0 0-1.5-1.5H17V6.5a5 5 0 0 0-5-5Zm-3 5a3 3 0 0 1 6 0V10H9V6.5Z" />
+                  </svg>
+                </UnlockBadge>
+              )}
             </ChampionImg>
             {locationChampion.item ? (
               <ItemBox>
@@ -649,7 +689,7 @@ export default function Detail() {
               championTooltip.champion.name !== "휘감는뿌리" &&
               championTooltip.champion.name !== "거대메크로봇" &&
               !isBoardOnlyUnit(championTooltip.champion.name) && (
-                <Tooltip width="140px" $top="91px">
+                <Tooltip width={unlock ? "180px" : "140px"} $top="91px">
                   <TooltipChampion>
                     <h3>{championTooltip.champion.name}</h3>
                     <img src={moneyImg} alt="돈 이미지" />
@@ -672,6 +712,12 @@ export default function Detail() {
                         </TooltipChampion>
                       ),
                     )}
+                  {unlock && (
+                    <TooltipUnlock>
+                      <h4>해금 조건</h4>
+                      <p>{unlock}</p>
+                    </TooltipUnlock>
+                  )}
                 </Tooltip>
               )}
           </>
