@@ -10,8 +10,8 @@ export default function Loading() {
   useEffect(() => {
     if (access) {
       setCookie("token", access, 24);
-      navigate("/");
     }
-  }, []);
+    navigate("/", { replace: true });
+  }, [access, navigate]);
   return <> </>;
 }
