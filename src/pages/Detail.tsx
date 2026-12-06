@@ -1,4 +1,4 @@
-import styled from "styled-components";
+import styled, { css } from "styled-components";
 import { useEffect, useState } from "react";
 import { useParams } from "react-router-dom";
 import { Api } from "../utils/apis/Api";
@@ -7,8 +7,11 @@ import Header from "../components/containers/Header";
 import Footer from "../components/containers/Footer";
 import Preference from "../utils/meta/Preference";
 import SynergyColor from "../utils/meta/SynergyColor";
-import ChampionColor from "../utils/meta/ChampionColor";
-import isBoardOnlyUnit from "../utils/meta/IsBoardOnlyUnit";
+import ChampionColor, { isGradientColor } from "../utils/meta/ChampionColor";
+import getEffectivePrice from "../utils/meta/EffectivePrice";
+import isBoardOnlyUnit, {
+  isHiddenInstrument,
+} from "../utils/meta/IsBoardOnlyUnit";
 import Tooltip from "../components/common/Tooltip";
 import ItemImage from "../utils/meta/ItemImage";
 import ChampionStar from "../utils/meta/ChampionStar";
@@ -232,12 +235,26 @@ const BaseImg = styled.img`
 const ChampionImg = styled.div<{ $url: string; color: string }>`
   position: relative;
   overflow: hidden;
-  background: url(${props => props.$url});
-  background-size: cover;
   border-radius: 7px;
   width: 91px;
   height: 91px;
-  border: 3px solid ${props => props.color};
+  ${props =>
+    isGradientColor(props.color)
+      ? css`
+          border: 3px solid transparent;
+          background-image: url(${props.$url}), ${props.color};
+          background-origin: padding-box, border-box;
+          background-clip: padding-box, border-box;
+          background-size:
+            cover,
+            100% 100%;
+          background-repeat: no-repeat;
+        `
+      : css`
+          background: url(${props.$url});
+          background-size: cover;
+          border: 3px solid ${props.color};
+        `}
 `;
 const StarBox = styled.div<{ color: string }>`
   width: 60px;
@@ -364,8 +381,14 @@ export default function Detail() {
   const [dislike, setDislike] = useState(false); // 빈좋아요 false
   const [comparison, setComparison] = useState<any>();
   const [synergyTooltip, setSynergyTooltip] = useState<any>(); // 시너지 툴팁 on/off
-  const [championTooltip, setChampionTooltip] = useState<any>(); // 챔피언 툴팁 on/off
-  const [itemTooltip, setItemTooltip] = useState<any>(); // 아이템 툴팁 on/off
+  const [championTooltip, setChampionTooltip] = useState<{
+    slot: number;
+    champion: ChampionsForm["champion"];
+  } | null>(null); // 챔피언 툴팁 on/off (보드 칸 기준)
+  const [itemTooltip, setItemTooltip] = useState<{
+    slot: number;
+    item: any;
+  } | null>(null); // 아이템 툴팁 on/off (보드 칸 기준)
 
   const token = getCookie("token"); // 현재 토큰
 
@@ -455,7 +478,8 @@ export default function Detail() {
   const champions = [];
   for (let i = 1; i < 29; i += 1) {
     const locationChampion = data?.meta.champions.find(
-      (champ: ChampionsForm) => champ.location === i,
+      (champ: ChampionsForm) =>
+        champ.location === i && !isHiddenInstrument(champ.champion?.name),
     ) as ChampionsForm | undefined;
 
     champions.push(
@@ -468,7 +492,12 @@ export default function Detail() {
                 locationChampion.champion.price,
                 locationChampion.champion.name,
               )}
-              onMouseEnter={() => setChampionTooltip(locationChampion.champion)}
+              onMouseEnter={() =>
+                setChampionTooltip({
+                  slot: i,
+                  champion: locationChampion.champion,
+                })
+              }
               onMouseLeave={() => setChampionTooltip(null)}
             >
               <StarBox
@@ -490,32 +519,31 @@ export default function Detail() {
                     <ItemImg
                       $url={item.img.img_src}
                       onMouseEnter={
-                        () =>
-                          setItemTooltip([item, locationChampion.champion.name]) // item의 정보와 챔피언마다 다른 아이템을 나타내주기 위해 champion.name도 필요
+                        () => setItemTooltip({ slot: i, item }) // 같은 이름의 챔피언이 여러 칸에 있어도 호버한 칸만 표시
                       }
                       onMouseLeave={() => setItemTooltip(null)}
                     >
                       {/* 호버 시 아이템 툴팁 */}
                       {itemTooltip &&
-                        itemTooltip[0].name === item.name &&
-                        itemTooltip[1] === locationChampion.champion.name && (
+                        itemTooltip.slot === i &&
+                        itemTooltip.item.name === item.name && (
                           <Tooltip width="125px" $left="22px">
-                            <h3>{itemTooltip[0].name}</h3>
-                            {itemTooltip[0].item1 ? (
+                            <h3>{itemTooltip.item.name}</h3>
+                            {itemTooltip.item.item1 ? (
                               <>
                                 <TooltipItem>
                                   <img
-                                    src={ItemImage(itemTooltip[0].item1)}
+                                    src={ItemImage(itemTooltip.item.item1)}
                                     alt="아이템1"
                                   />
-                                  <p>{itemTooltip[0].item1}</p>
+                                  <p>{itemTooltip.item.item1}</p>
                                 </TooltipItem>
                                 <TooltipItem>
                                   <img
-                                    src={ItemImage(itemTooltip[0].item2)}
+                                    src={ItemImage(itemTooltip.item.item2)}
                                     alt="아이템2"
                                   />
-                                  <p>{itemTooltip[0].item2}</p>
+                                  <p>{itemTooltip.item.item2}</p>
                                 </TooltipItem>
                               </>
                             ) : (
@@ -531,25 +559,33 @@ export default function Detail() {
             <ChampionName>{locationChampion.champion.name}</ChampionName>
             {/* 호버 시 챔피언 툴팁 */}
             {championTooltip &&
-              championTooltip.name === locationChampion.champion.name &&
-              championTooltip.name !== "휘감는뿌리" &&
-              championTooltip.name !== "거대메크로봇" &&
-              !isBoardOnlyUnit(championTooltip.name) && (
+              championTooltip.slot === i &&
+              championTooltip.champion.name !== "휘감는뿌리" &&
+              championTooltip.champion.name !== "거대메크로봇" &&
+              !isBoardOnlyUnit(championTooltip.champion.name) && (
                 <Tooltip width="140px" $top="91px">
                   <TooltipChampion>
-                    <h3>{championTooltip.name}</h3>
+                    <h3>{championTooltip.champion.name}</h3>
                     <img src={moneyImg} alt="돈 이미지" />
-                    <h4>{championTooltip.price}</h4>
+                    <h4>
+                      {getEffectivePrice(
+                        championTooltip.champion.price,
+                        championTooltip.champion.name,
+                      )}
+                    </h4>
                   </TooltipChampion>
-                  {championTooltip.synergy.map((synergy: string) => (
-                    <TooltipChampion>
-                      <TooltipImg
-                        src={data?.synergys[0][synergy]?.img_src}
-                        alt="시너지 이미지"
-                      />
-                      <p>{synergy}</p>
-                    </TooltipChampion>
-                  ))}
+                  {Array.isArray(championTooltip.champion.synergy) &&
+                    (championTooltip.champion.synergy as string[]).map(
+                      (synergy: string) => (
+                        <TooltipChampion>
+                          <TooltipImg
+                            src={data?.synergys[0][synergy]?.img_src}
+                            alt="시너지 이미지"
+                          />
+                          <p>{synergy}</p>
+                        </TooltipChampion>
+                      ),
+                    )}
                 </Tooltip>
               )}
           </>

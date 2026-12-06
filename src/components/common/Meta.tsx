@@ -1,11 +1,14 @@
 import React, { useEffect, useState } from "react";
-import styled from "styled-components";
+import styled, { css } from "styled-components";
 import { useLocation, useNavigate } from "react-router-dom";
 import { useMetaContext } from "../../hooks/Context";
 import { ChampionsForm, ListForm, SynergysListForm } from "../../types/List";
 import SynergyColor from "../../utils/meta/SynergyColor";
-import ChampionColor from "../../utils/meta/ChampionColor";
-import isBoardOnlyUnit from "../../utils/meta/IsBoardOnlyUnit";
+import ChampionColor, { isGradientColor } from "../../utils/meta/ChampionColor";
+import {
+  getPreviewChampions,
+  isRakanName,
+} from "../../utils/meta/QuickChampions";
 import Preference from "../../utils/meta/Preference";
 import heartEmptyImg from "../../assets/icon/heart_empty.svg";
 import heartFillImg from "../../assets/icon/heart_fill.svg";
@@ -134,7 +137,15 @@ const ChampionColors = styled.img<{ color: string }>`
   position: relative;
   border-radius: 0.25rem; // 4px
   width: 2.625rem; // 42px
-  border: 2.5px solid ${props => props.color};
+  ${props =>
+    isGradientColor(props.color)
+      ? css`
+          border: 2.5px solid transparent;
+          background: ${props.color} border-box;
+        `
+      : css`
+          border: 2.5px solid ${props.color};
+        `}
 `;
 
 const SynergyColors = styled.div<{ color: string }>`
@@ -169,12 +180,14 @@ export default function Meta({ metaData }: any) {
       // 챔피언 이름 중복 제거
       const getUniqueChampions = (champions: ChampionsForm[]) => {
         const championNames = new Set<string>();
-        champions.forEach(champion => {
-          if (
-            champion?.champion?.name &&
-            !isBoardOnlyUnit(champion.champion.name)
-          ) {
-            championNames.add(champion.champion.name);
+        getPreviewChampions(champions).forEach(champion => {
+          if (champion?.champion?.name) {
+            // 라칸 폼은 Fast의 라칸 하나로 연결
+            championNames.add(
+              isRakanName(champion.champion.name)
+                ? "라칸"
+                : champion.champion.name,
+            );
           }
         });
         return Array.from(championNames);
@@ -280,12 +293,8 @@ export default function Meta({ metaData }: any) {
             {/* 챔피언 */}
             <td>
               {item?.meta.champions &&
-                item?.meta.champions
-                  .filter(
-                    (data: ChampionsForm) =>
-                      !isBoardOnlyUnit(data.champion.name),
-                  )
-                  .map((data: ChampionsForm) => (
+                getPreviewChampions(item.meta.champions).map(
+                  (data: ChampionsForm) => (
                     <div key={data.location}>
                       <ChampionColors
                         src={
@@ -301,7 +310,8 @@ export default function Meta({ metaData }: any) {
                       />
                       <p>{data.champion.name}</p>
                     </div>
-                  ))}
+                  ),
+                )}
             </td>
             {/* 선호도 */}
             <td>

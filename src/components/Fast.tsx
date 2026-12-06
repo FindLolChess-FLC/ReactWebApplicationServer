@@ -1,15 +1,16 @@
-import styled, { keyframes } from "styled-components";
+import styled, { css, keyframes } from "styled-components";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { Api } from "../utils/apis/Api";
 import { ChampionDataForm } from "../types/ChampionData";
 import { ListForm } from "../types/List";
 import {
+  getQuickChampionKey,
   getQuickChampionName,
   getQuickChampions,
 } from "../utils/meta/QuickChampions";
 import { useMetaContext } from "../hooks/Context";
-import ChampionColor from "../utils/meta/ChampionColor";
-import isBoardOnlyUnit from "../utils/meta/IsBoardOnlyUnit";
+import ChampionColor, { isGradientColor } from "../utils/meta/ChampionColor";
+import getEffectivePrice from "../utils/meta/EffectivePrice";
 import championBannerImg from "../assets/img/banner/champion-banner-season18.png";
 import arrowFillImg from "../assets/icon/arrow_fill.svg";
 import arrowMoveLeft from "../assets/icon/arrowmoveleft.svg";
@@ -125,7 +126,15 @@ const ChampionImg = styled.img<{ filter: string; color: string }>`
   width: 49px;
   height: 49px;
   border-radius: 0.25rem; // 4px
-  border: 2.5px solid ${props => props.color};
+  ${props =>
+    isGradientColor(props.color)
+      ? css`
+          border: 2.5px solid transparent;
+          background: ${props.color} border-box;
+        `
+      : css`
+          border: 2.5px solid ${props.color};
+        `}
   filter: ${props => props.filter};
   // 클릭 방지 & 비활성화 스타일 추가
   cursor: ${({ filter }) =>
@@ -210,14 +219,27 @@ export default function Fast({
 }) {
   const [championData, setChampionData] = useState<ChampionDataForm[]>([]); // Fast표에 챔피언을 보여주기 위한 데이터
   const [championPickData, setChampionPickData] = useState<string[]>([]); // Fast표에 챔피언 흑백나눠서 보여주기 위한 데이터
-  const [groupPrice, setGroupPrice] = useState<number[]>([]); // Fast표에서 가격별로 구분해주기 위한 그룹
   const [selectName, setSelectName] = useState<string[]>([]); // 내가 선택한 챔피언의 이름을 모아둔 배열
   const [visibleCount, setVisibleCount] = useState(14); // 화살표 스크롤할 범위
   const [rowOffsets, setRowOffsets] = useState<{ [key: number]: number }>({}); // 챔피언 줄별(price별) offset 저장
   const latestSearch = useRef(0);
+  // 정규화된(라칸/럭스 통합, 숨김 유닛 제외) 목록과 실제 표시 가격
   const quickChampions = useMemo(
-    () => getQuickChampions(championData),
+    () =>
+      getQuickChampions(championData).filter(
+        item => item.name !== "휘감는뿌리" && item.name !== "거대메크로봇",
+      ),
     [championData],
+  );
+  // Fast표에서 가격별로 구분해주기 위한 그룹 (남은 챔피언이 있는 가격만)
+  const groupPrice = useMemo(
+    () =>
+      Array.from(
+        new Set(
+          quickChampions.map(item => getEffectivePrice(item.price, item.name)),
+        ),
+      ).sort((a, b) => a - b),
+    [quickChampions],
   );
 
   const { pickData } = useMetaContext(); // PickData를 통해 Meta에 받아온 정보가 저장되어 있음
@@ -258,10 +280,6 @@ export default function Fast({
       ]);
       setChampionData(responseAll.data);
       setChampionPickData(responsePick.data);
-      const prices = responseAll.data.map(
-        (item: ChampionDataForm) => item.price,
-      );
-      setGroupPrice(Array.from(new Set(prices))); // 중복 제거
     };
     championApi();
   }, []);
@@ -373,10 +391,7 @@ export default function Fast({
             const championsInRow = quickChampions
               .filter(
                 (item: ChampionDataForm) =>
-                  item.price === price &&
-                  item.name !== "휘감는뿌리" &&
-                  item.name !== "거대메크로봇" &&
-                  !isBoardOnlyUnit(item.name),
+                  getEffectivePrice(item.price, item.name) === price,
               )
               .sort((a, b) => a.name.localeCompare(b.name, "ko-KR")); // 가나다 순 정렬
 
@@ -399,7 +414,7 @@ export default function Fast({
                   >
                     {championsInRow.map((item: ChampionDataForm) => (
                       <Champion
-                        key={item.name}
+                        key={getQuickChampionKey(item)}
                         onClick={
                           handleMono(item.name)
                             ? () => handleClick(item.name)
@@ -409,7 +424,7 @@ export default function Fast({
                         <ChampionImg
                           src={item.img.img_src}
                           alt="챔피언"
-                          color={ChampionColor(item.price)}
+                          color={ChampionColor(item.price, item.name)}
                           filter={
                             handleMono(item.name) ? "none" : "grayscale(1)"
                           }
