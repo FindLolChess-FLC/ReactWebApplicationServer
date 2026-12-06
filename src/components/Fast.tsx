@@ -228,7 +228,10 @@ export default function Fast({
   const quickChampions = useMemo(
     () =>
       getQuickChampions(championData).filter(
-        item => item.name !== "휘감는뿌리" && item.name !== "거대메크로봇",
+        item =>
+          item.name !== "휘감는뿌리" &&
+          item.name !== "거대메크로봇" &&
+          item.name.replace(/\s+/g, "") !== "지옥의우상",
       ),
     [championData],
   );

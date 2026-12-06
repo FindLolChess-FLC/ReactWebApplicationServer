@@ -319,7 +319,7 @@ export default function Carousel() {
             src={bgImage1}
             alt="캐러셀 이미지1"
             $zoom={1.12}
-            $offsetY={100}
+            $offsetY={80}
           />
         </ImageBox>
         <MetaBox onClick={() => handleClick(metaData[0]?.meta?.id)}>
