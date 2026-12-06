@@ -202,13 +202,7 @@ const TeamCodeButton = styled.button`
 `;
 
 // 보드 id/레벨/코드/비활성 여부가 바뀌면 key로 다시 만들어져 이전 요청의 pending 상태가 남지 않습니다.
-function TeamCodeCopy({
-  code,
-  disabled,
-}: {
-  code: string;
-  disabled: boolean;
-}) {
+function TeamCodeCopy({ code, disabled }: { code: string; disabled: boolean }) {
   const [pending, setPending] = useState(false);
 
   const handleCopy = async () => {
@@ -320,7 +314,8 @@ const ChampionImg = styled.div<{ $url: string; color: string }>`
     isGradientColor(props.color)
       ? css`
           border: 3px solid transparent;
-          background: url(${props.$url}) 0 0 / cover no-repeat padding-box,
+          background:
+            url(${props.$url}) 0 0 / cover no-repeat padding-box,
             ${SOFT_GLOW};
         `
       : css`
@@ -333,7 +328,8 @@ const StarBox = styled.div<{ color: string }>`
   width: 60px;
   height: 35px;
   transform: rotate(-45deg);
-  background: ${props => (isGradientColor(props.color) ? SOFT_GLOW : props.color)};
+  background: ${props =>
+    isGradientColor(props.color) ? SOFT_GLOW : props.color};
   position: absolute;
   top: -10px;
   left: -21px;
@@ -632,7 +628,11 @@ export default function Detail() {
               </StarBox>
               {unlock && (
                 <UnlockBadge role="img" aria-label="해금 조건 있음">
-                  <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+                  <svg
+                    viewBox="0 0 24 24"
+                    fill="currentColor"
+                    aria-hidden="true"
+                  >
                     <path d="M12 1.5a5 5 0 0 0-5 5V10H5.5A1.5 1.5 0 0 0 4 11.5v10A1.5 1.5 0 0 0 5.5 23h13a1.5 1.5 0 0 0 1.5-1.5v-10a1.5 1.5 0 0 0-1.5-1.5H17V6.5a5 5 0 0 0-5-5Zm-3 5a3 3 0 0 1 6 0V10H9V6.5Z" />
                   </svg>
                 </UnlockBadge>
